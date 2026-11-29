@@ -7,11 +7,15 @@ import {
   actualizarEvento,
   eliminarEvento
 } from '../controllers/eventoController.js';
-import { autorizarRoles, verificarToken } from '../middlewares/authMiddleware.js';
+import {
+  autorizarRoles,
+  requiereContrasenaActualizada,
+  verificarToken
+} from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
-router.use(verificarToken, autorizarRoles('admin'));
+router.use(verificarToken, requiereContrasenaActualizada, autorizarRoles('admin'));
 
 // crud eventos
 router.get('/', listarEventos);

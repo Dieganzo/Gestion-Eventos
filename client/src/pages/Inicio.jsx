@@ -124,6 +124,16 @@ function Inicio() {
               {esAdmin && (
                 <button
                   type="button"
+                  onClick={() => navegar('/usuarios')}
+                  className="!m-0 !w-auto rounded-lg !bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:!bg-zinc-700"
+                >
+                  Administrar usuarios
+                </button>
+              )}
+
+              {esAdmin && (
+                <button
+                  type="button"
                   onClick={() => setMostrarFormulario(!mostrarFormulario)}
                   className="inline-flex !w-auto !m-0 items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20]"
                 >
