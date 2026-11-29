@@ -29,7 +29,11 @@ function Login() {
       }
 
       localStorage.setItem('sesion', JSON.stringify(datos));
-      navegar('/inicio');
+      navegar(
+        datos.usuario.debe_cambiar_contrasena
+          ? '/cambiar-contrasena'
+          : '/inicio'
+      );
     } catch (errorActual) {
       setError(errorActual.message);
     } finally {

@@ -10,7 +10,7 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./gestion_eventos.sql:/docker-entrypoint-initdb.d/gestion_eventos.sql:ro
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gestion_eventos -d gestion_eventos"]
       interval: 5s
@@ -31,6 +31,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-cambia-esta-clave-para-produccion}
     ports:
       - "3000:3000"
+    volumes:
+      - ./database/migrations:/database/migrations:ro
     depends_on:
       db:
         condition: service_healthy
