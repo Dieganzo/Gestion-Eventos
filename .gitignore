@@ -10,3 +10,4 @@ uploads/
 postman/
 gestion_eventos.sql
 client/cypress.env.json
+database/backups/

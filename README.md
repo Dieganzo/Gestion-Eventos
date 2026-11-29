@@ -65,6 +65,39 @@ Gestion-Eventos/
 
 ## Instalacion
 
+### Base de datos y administrador inicial
+
+`database/schema.sql` contiene la estructura inicial sin datos personales.
+Los cambios posteriores estan en `database/migrations/`.
+
+En una instalacion nueva con Docker, ejecuta desde la raiz:
+
+```bash
+docker compose up --build
+```
+
+PostgreSQL crea las tablas y el backend aplica las migraciones pendientes antes
+de iniciar. Si la base no tiene ningun administrador, se crea esta cuenta:
+
+- Correo: `admin@corre.cl`
+- Contrasena temporal: `admin123`
+
+Al iniciar sesion debes elegir una contrasena personal. La clave se almacena
+como hash bcrypt. Las cuentas administradoras existentes no se reemplazan ni
+se les restablece la contrasena.
+
+Para una base local o un servidor con las tablas ya creadas, configura
+`server/.env` y ejecuta desde `server/`:
+
+```bash
+npm run db:migrate
+```
+
+Este comando usa la base configurada en el entorno. La tabla `migraciones`
+registra los archivos aplicados para que no vuelvan a ejecutarse. El comando
+no crea la base ni reemplaza sus tablas; una instalacion sin tablas requiere
+cargar primero `database/schema.sql`.
+
 Clona el repositorio y entra a su carpeta:
 
 ```bash
