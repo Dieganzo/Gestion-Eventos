@@ -1,8 +1,29 @@
 import pool from '../database/connection.js';
+import { esRutValido, normalizarRut } from '../helpers/rutHelper.js';
 import {
   calcularPorcentajeAsistencia,
   esEstadoAsistenciaValido
 } from '../helpers/asistenciaHelper.js';
+
+const validarDatosAsistente = ({ nombre, rut, staff_id }) => {
+  if (nombre != null && typeof nombre !== 'string') {
+    return 'El nombre del asistente debe ser texto';
+  }
+
+  if (typeof rut !== 'string' || !rut.trim()) {
+    return 'El RUT del asistente es obligatorio';
+  }
+
+  if (!esRutValido(rut)) {
+    return 'El RUT ingresado no es valido';
+  }
+
+  if (!staff_id) {
+    return 'Debe seleccionar un staff responsable';
+  }
+
+  return null;
+};
 
 // Verifica que exista un evento
 const existeEvento = async (eventoId) => {
@@ -44,18 +65,20 @@ export const listarAsistentes = async (req, res) => {
     const parametros = [eventoId];
 
     // Filtro opcional por nombre o RUT.
-    if (busqueda) {
+    if (typeof busqueda === 'string' && busqueda.trim()) {
       consulta += `
         AND (
           a.nombre ILIKE $2
           OR a.rut ILIKE $2
+          OR regexp_replace(a.rut, '[.[:space:]-]', '', 'g') ILIKE $3
         )
       `;
 
       parametros.push(`%${busqueda}%`);
+      parametros.push(`%${busqueda.replace(/[.\s-]/g, '') || busqueda}%`);
     }
 
-    consulta += ' ORDER BY a.nombre ASC';
+    consulta += ' ORDER BY a.nombre ASC NULLS LAST, a.rut ASC';
 
     const resultado = await pool.query(consulta, parametros);
 
@@ -75,16 +98,11 @@ export const listarAsistentes = async (req, res) => {
 export const crearAsistente = async (req, res) => {
   const { eventoId } = req.params;
   const { nombre, rut, staff_id } = req.body;
+  const errorValidacion = validarDatosAsistente({ nombre, rut, staff_id });
 
-  if (!nombre || !nombre.trim()) {
+  if (errorValidacion) {
     return res.status(400).json({
-      error: 'El nombre del asistente es obligatorio'
-    });
-  }
-
-  if (!staff_id) {
-    return res.status(400).json({
-      error: 'Debe seleccionar un staff responsable'
+      error: errorValidacion
     });
   }
 
@@ -108,13 +126,17 @@ export const crearAsistente = async (req, res) => {
       [
         eventoId,
         staff_id,
-        nombre.trim(),
-        rut?.trim() || null
+        nombre?.trim() || null,
+        normalizarRut(rut)
       ]
     );
 
     res.status(201).json(resultado.rows[0]);
   } catch (error) {
+    if (error.code === '23505' && error.constraint === 'idx_asistentes_evento_rut') {
+      return res.status(409).json({ error: 'Ya existe un asistente con ese RUT en este evento' });
+    }
+
     console.error('Error al crear asistente:', error);
 
     res.status(500).json({
@@ -129,16 +151,11 @@ export const crearAsistente = async (req, res) => {
 export const actualizarAsistente = async (req, res) => {
   const { eventoId, asistenteId } = req.params;
   const { nombre, rut, staff_id } = req.body;
+  const errorValidacion = validarDatosAsistente({ nombre, rut, staff_id });
 
-  if (!nombre || !nombre.trim()) {
+  if (errorValidacion) {
     return res.status(400).json({
-      error: 'El nombre del asistente es obligatorio'
-    });
-  }
-
-  if (!staff_id) {
-    return res.status(400).json({
-      error: 'Debe seleccionar un staff responsable'
+      error: errorValidacion
     });
   }
 
@@ -159,8 +176,8 @@ export const actualizarAsistente = async (req, res) => {
          AND evento_id = $5
        RETURNING *`,
       [
-        nombre.trim(),
-        rut?.trim() || null,
+        nombre?.trim() || null,
+        normalizarRut(rut),
         staff_id,
         asistenteId,
         eventoId
@@ -175,6 +192,10 @@ export const actualizarAsistente = async (req, res) => {
 
     res.status(200).json(resultado.rows[0]);
   } catch (error) {
+    if (error.code === '23505' && error.constraint === 'idx_asistentes_evento_rut') {
+      return res.status(409).json({ error: 'Ya existe un asistente con ese RUT en este evento' });
+    }
+
     console.error('Error al actualizar asistente:', error);
 
     res.status(500).json({

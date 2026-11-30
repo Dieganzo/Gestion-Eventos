@@ -8,12 +8,15 @@ import {
   eliminarAsistente,
   obtenerEstadisticasAsistencia
 } from '../controllers/asistenteController.js';
-import { verificarToken } from '../middlewares/authMiddleware.js';
+import {
+  requiereContrasenaActualizada,
+  verificarToken
+} from '../middlewares/authMiddleware.js';
 
 // Premite acceder a eventoId definido en index.js
 const router = express.Router({ mergeParams: true });
 
-router.use(verificarToken);
+router.use(verificarToken, requiereContrasenaActualizada);
 
 // Estadisticas evento
 router.get('/estadisticas', obtenerEstadisticasAsistencia);

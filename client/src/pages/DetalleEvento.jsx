@@ -126,9 +126,13 @@ function DetalleEvento() {
           .includes(texto);
       }
 
+      const textoRut = texto.replace(/[.\s-]/g, '');
+      const rutSinFormato = (asistente.rut || '').replace(/[.\s-]/g, '').toLowerCase();
+
       return (
-        asistente.nombre.toLowerCase().includes(texto) ||
-        (asistente.rut || '').toLowerCase().includes(texto)
+        (asistente.nombre || '').toLowerCase().includes(texto) ||
+        (asistente.rut || '').toLowerCase().includes(texto) ||
+        (textoRut !== '' && rutSinFormato.includes(textoRut))
       );
 });
 
@@ -276,7 +280,10 @@ function DetalleEvento() {
 
                 <button
                   type="button"
-                  onClick={() => setMostrarModalAsistente(true)}
+                  onClick={() => {
+                    setErrorAsistentes('');
+                    setMostrarModalAsistente(true);
+                  }}
                   className="!m-0 inline-flex !w-auto items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20]"
                 >
                   + Agregar asistente
@@ -333,7 +340,7 @@ function DetalleEvento() {
                       >
                         <div>
                           <h3 className="text-lg font-semibold text-white">
-                            {asistente.nombre}
+                            {asistente.nombre || 'Sin nombre registrado'}
                           </h3>
 
                           <p className="mt-1 text-sm text-zinc-500">
@@ -393,6 +400,7 @@ function DetalleEvento() {
                   alCerrar={() => setMostrarModalAsistente(false)}
                   alCrear={crearAsistente}
                   guardando={guardandoAsistente}
+                  error={errorAsistentes}
                 />
               )}
             </section>
