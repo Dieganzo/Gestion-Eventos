@@ -24,13 +24,6 @@ export const listarStaff = async (req, res) => {
 export const crearStaff = async (req, res) => {
   const { nombre } = req.body;
 
-  // Validacion: nombre obligatorio
-  if (!nombre || !nombre.trim()) {
-    return res.status(400).json({
-      error: 'El nombre del staff es obligatorio'
-    });
-  }
-
   const nombreLimpio = nombre.trim();
 
   try {
@@ -70,12 +63,6 @@ export const crearStaff = async (req, res) => {
 export const actualizarStaff = async (req, res) => {
   const { id } = req.params;
   const { nombre } = req.body;
-
-  if (!nombre || !nombre.trim()) {
-    return res.status(400).json({
-      error: 'El nombre del staff es obligatorio'
-    });
-  }
 
   const nombreLimpio = nombre.trim();
 

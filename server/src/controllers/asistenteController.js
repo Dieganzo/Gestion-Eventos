@@ -1,29 +1,6 @@
 import pool from '../database/connection.js';
-import { esRutValido, normalizarRut } from '../helpers/rutHelper.js';
-import {
-  calcularPorcentajeAsistencia,
-  esEstadoAsistenciaValido
-} from '../helpers/asistenciaHelper.js';
-
-const validarDatosAsistente = ({ nombre, rut, staff_id }) => {
-  if (nombre != null && typeof nombre !== 'string') {
-    return 'El nombre del asistente debe ser texto';
-  }
-
-  if (typeof rut !== 'string' || !rut.trim()) {
-    return 'El RUT del asistente es obligatorio';
-  }
-
-  if (!esRutValido(rut)) {
-    return 'El RUT ingresado no es valido';
-  }
-
-  if (!staff_id) {
-    return 'Debe seleccionar un staff responsable';
-  }
-
-  return null;
-};
+import { normalizarRut } from '../helpers/rutHelper.js';
+import { calcularPorcentajeAsistencia } from '../helpers/asistenciaHelper.js';
 
 // Verifica que exista un evento
 const existeEvento = async (eventoId) => {
@@ -98,13 +75,6 @@ export const listarAsistentes = async (req, res) => {
 export const crearAsistente = async (req, res) => {
   const { eventoId } = req.params;
   const { nombre, rut, staff_id } = req.body;
-  const errorValidacion = validarDatosAsistente({ nombre, rut, staff_id });
-
-  if (errorValidacion) {
-    return res.status(400).json({
-      error: errorValidacion
-    });
-  }
 
   try {
     if (!(await existeEvento(eventoId))) {
@@ -151,13 +121,6 @@ export const crearAsistente = async (req, res) => {
 export const actualizarAsistente = async (req, res) => {
   const { eventoId, asistenteId } = req.params;
   const { nombre, rut, staff_id } = req.body;
-  const errorValidacion = validarDatosAsistente({ nombre, rut, staff_id });
-
-  if (errorValidacion) {
-    return res.status(400).json({
-      error: errorValidacion
-    });
-  }
 
   try {
     if (!(await existeStaff(staff_id))) {
@@ -210,12 +173,6 @@ export const actualizarAsistente = async (req, res) => {
 export const actualizarAsistencia = async (req, res) => {
   const { eventoId, asistenteId } = req.params;
   const { asistio } = req.body;
-
-  if (!esEstadoAsistenciaValido(asistio)) {
-    return res.status(400).json({
-      error: 'El campo asistio debe ser true o false'
-    });
-  }
 
   try {
     const resultado = await pool.query(
