@@ -10,6 +10,12 @@ export const asistenteService = {
       body: JSON.stringify(nuevoAsistente)
     }),
 
+  importar: (eventoId, datosImportacion) =>
+    apiFetch(`/eventos/${eventoId}/asistentes/importar`, {
+      method: 'POST',
+      body: JSON.stringify(datosImportacion)
+    }),
+
   actualizar: (eventoId, asistenteId, datosActualizados) =>
     apiFetch(`/eventos/${eventoId}/asistentes/${asistenteId}`, {
       method: 'PUT',

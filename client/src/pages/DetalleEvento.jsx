@@ -5,10 +5,13 @@ import { asistenteService } from '../services/asistenteService.js';
 import { staffService } from '../services/staffService.js';
 import CrearAsistenteModal from '../components/CrearAsistenteModal.jsx';
 import EliminarAsistenteModal from '../components/EliminarAsistenteModal.jsx';
+import ImportarAsistentesModal from '../components/ImportarAsistentesModal.jsx';
 import '../styles/detalle-evento.css';
 
 function DetalleEvento() {
   const { id } = useParams();
+  const sesion = JSON.parse(localStorage.getItem('sesion') || 'null');
+  const esAdmin = sesion?.usuario?.rol === 'admin';
 
   const [evento, setEvento] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -24,6 +27,7 @@ function DetalleEvento() {
 
   const [staff, setStaff] = useState([]);
   const [mostrarModalAsistente, setMostrarModalAsistente] = useState(false);
+  const [mostrarModalImportacion, setMostrarModalImportacion] = useState(false);
   const [guardandoAsistente, setGuardandoAsistente] = useState(false);
   const [asistenteEditando, setAsistenteEditando] = useState(null);
   const [asistenteEliminando, setAsistenteEliminando] = useState(null);
@@ -99,6 +103,23 @@ function DetalleEvento() {
     } catch (errorActual) {
       setErrorModalAsistente(errorActual.message);
     } finally {
+      setGuardandoAsistente(false);
+    }
+  };
+
+  const importarAsistentes = async (datosImportacion) => {
+    if (guardandoAsistente) return;
+
+    try {
+      setGuardandoAsistente(true);
+
+      await asistenteService.importar(id, datosImportacion);
+      setMostrarModalImportacion(false);
+
+      await cargarAsistentes();
+      await cargarEstadisticas();
+    } finally {
+      // El modal recibe el error para mostrarlo sin borrar la lista pegada.
       setGuardandoAsistente(false);
     }
   };
@@ -327,18 +348,34 @@ function DetalleEvento() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setErrorAsistentes('');
-                    setErrorModalAsistente('');
-                    setMostrarModalAsistente(true);
-                  }}
-                  disabled={guardandoAsistente}
-                  className="!m-0 inline-flex !w-auto items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  + Agregar asistente
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorAsistentes('');
+                      setErrorModalAsistente('');
+                      setMostrarModalAsistente(true);
+                    }}
+                    disabled={guardandoAsistente}
+                    className="!m-0 inline-flex !w-auto items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    + Agregar asistente
+                  </button>
+
+                  {esAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setErrorAsistentes('');
+                        setMostrarModalImportacion(true);
+                      }}
+                      disabled={guardandoAsistente}
+                      className="!m-0 inline-flex !w-auto items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      + Importar
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="mb-6 flex flex-col gap-3 sm:flex-row">
                 <input
@@ -498,6 +535,15 @@ function DetalleEvento() {
                   alGuardar={asistenteEditando ? actualizarAsistente : crearAsistente}
                   guardando={guardandoAsistente}
                   error={errorModalAsistente}
+                />
+              )}
+
+              {mostrarModalImportacion && (
+                <ImportarAsistentesModal
+                  staff={staff}
+                  alCerrar={() => setMostrarModalImportacion(false)}
+                  alImportar={importarAsistentes}
+                  guardando={guardandoAsistente}
                 />
               )}
 

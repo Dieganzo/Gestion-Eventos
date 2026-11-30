@@ -6,9 +6,11 @@ import {
   actualizarAsistente,
   actualizarAsistencia,
   eliminarAsistente,
+  importarAsistentes,
   obtenerEstadisticasAsistencia
 } from '../controllers/asistenteController.js';
 import {
+  autorizarRoles,
   requiereContrasenaActualizada,
   verificarToken
 } from '../middlewares/authMiddleware.js';
@@ -16,7 +18,8 @@ import { validarSolicitud } from '../middlewares/validarSolicitud.js';
 import {
   actualizarAsistenciaSchema,
   actualizarAsistenteSchema,
-  crearAsistenteSchema
+  crearAsistenteSchema,
+  importarAsistentesSchema
 } from '../validations/asistente.validation.js';
 
 // Premite acceder a eventoId definido en index.js
@@ -26,6 +29,14 @@ router.use(verificarToken, requiereContrasenaActualizada);
 
 // Estadisticas evento
 router.get('/estadisticas', obtenerEstadisticasAsistencia);
+
+// Importacion masiva por staff, disponible para el administrador.
+router.post(
+  '/importar',
+  autorizarRoles('admin'),
+  validarSolicitud(importarAsistentesSchema),
+  importarAsistentes
+);
 
 // CRUD asistentes
 router.get('/', listarAsistentes);
