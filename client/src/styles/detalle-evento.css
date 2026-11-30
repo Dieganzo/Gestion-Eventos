@@ -2,6 +2,98 @@
   max-width: 1000px;
 }
 
+.detalle-texto-completo {
+  overflow-wrap: anywhere;
+}
+
+.asistencia-indicador {
+  --asistencia-color: #9ca3af;
+  --asistencia-resplandor: rgba(156, 163, 175, 0.35);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: help;
+}
+
+.asistencia-indicador--presente {
+  --asistencia-color: #34d399;
+  --asistencia-resplandor: rgba(52, 211, 153, 0.4);
+}
+
+.asistencia-indicador:focus-visible {
+  outline: 2px solid var(--asistencia-color);
+  outline-offset: 3px;
+}
+
+.asistencia-indicador-luz {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--asistencia-color);
+  animation: asistencia-respiracion 2.8s ease-in-out infinite;
+}
+
+@keyframes asistencia-respiracion {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.85);
+    box-shadow: 0 0 2px 0 var(--asistencia-resplandor);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 10px 4px var(--asistencia-resplandor);
+  }
+}
+
+.asistencia-indicador-ayuda {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  padding: 6px 10px;
+  border: 1px solid #3f3f46;
+  border-radius: 6px;
+  background: #27272a;
+  color: #f4f4f5;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+.asistencia-indicador--presente .asistencia-indicador-ayuda {
+  border-color: #059669;
+  background: #064e3b;
+  color: #a7f3d0;
+}
+
+.asistencia-indicador:hover .asistencia-indicador-ayuda,
+.asistencia-indicador:focus-within .asistencia-indicador-ayuda {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asistencia-indicador-luz {
+    animation: none;
+  }
+
+  .asistencia-indicador-ayuda {
+    transition: none;
+  }
+}
+
 .detalle-encabezado {
   display: flex;
   align-items: center;

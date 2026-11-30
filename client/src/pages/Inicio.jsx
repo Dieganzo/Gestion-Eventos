@@ -125,7 +125,7 @@ function Inicio() {
                 <button
                   type="button"
                   onClick={() => navegar('/usuarios')}
-                  className="!m-0 !w-auto rounded-lg !bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:!bg-zinc-700"
+                  className="!m-0 !w-auto rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20]"
                 >
                   Administrar usuarios
                 </button>

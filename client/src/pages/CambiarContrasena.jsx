@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../services/api.js';
+import CampoContrasena from '../components/CampoContrasena.jsx';
 
 function CambiarContrasena() {
   const navegar = useNavigate();
@@ -52,9 +53,8 @@ function CambiarContrasena() {
           <label htmlFor="nuevaContrasena" className="mb-1 block text-sm text-zinc-300">
             Nueva contrasena
           </label>
-          <input
+          <CampoContrasena
             id="nuevaContrasena"
-            type="password"
             minLength="8"
             value={nuevaContrasena}
             onChange={(evento) => setNuevaContrasena(evento.target.value)}
@@ -68,9 +68,8 @@ function CambiarContrasena() {
           <label htmlFor="confirmacionContrasena" className="mb-1 block text-sm text-zinc-300">
             Confirmar nueva contrasena
           </label>
-          <input
+          <CampoContrasena
             id="confirmacionContrasena"
-            type="password"
             minLength="8"
             value={confirmacion}
             onChange={(evento) => setConfirmacion(evento.target.value)}

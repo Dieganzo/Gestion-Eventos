@@ -11,6 +11,12 @@ import {
   requiereContrasenaActualizada,
   verificarToken
 } from '../middlewares/authMiddleware.js';
+import { validarSolicitud } from '../middlewares/validarSolicitud.js';
+import {
+  actualizarUsuarioSchema,
+  crearUsuarioSchema,
+  restablecerContrasenaSchema
+} from '../validations/usuario.validation.js';
 
 const router = express.Router();
 
@@ -21,9 +27,13 @@ router.use(
 );
 
 router.get('/', listarUsuarios);
-router.post('/', crearUsuario);
-router.put('/:id', actualizarUsuario);
-router.patch('/:id/restablecer-contrasena', restablecerContrasena);
+router.post('/', validarSolicitud(crearUsuarioSchema), crearUsuario);
+router.put('/:id', validarSolicitud(actualizarUsuarioSchema), actualizarUsuario);
+router.patch(
+  '/:id/restablecer-contrasena',
+  validarSolicitud(restablecerContrasenaSchema),
+  restablecerContrasena
+);
 router.delete('/:id', eliminarUsuario);
 
 export default router;

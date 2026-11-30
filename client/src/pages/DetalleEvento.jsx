@@ -4,10 +4,14 @@ import { eventoService } from '../services/eventoService.js';
 import { asistenteService } from '../services/asistenteService.js';
 import { staffService } from '../services/staffService.js';
 import CrearAsistenteModal from '../components/CrearAsistenteModal.jsx';
+import EliminarAsistenteModal from '../components/EliminarAsistenteModal.jsx';
+import ImportarAsistentesModal from '../components/ImportarAsistentesModal.jsx';
 import '../styles/detalle-evento.css';
 
 function DetalleEvento() {
   const { id } = useParams();
+  const sesion = JSON.parse(localStorage.getItem('sesion') || 'null');
+  const esAdmin = sesion?.usuario?.rol === 'admin';
 
   const [evento, setEvento] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -23,7 +27,11 @@ function DetalleEvento() {
 
   const [staff, setStaff] = useState([]);
   const [mostrarModalAsistente, setMostrarModalAsistente] = useState(false);
+  const [mostrarModalImportacion, setMostrarModalImportacion] = useState(false);
   const [guardandoAsistente, setGuardandoAsistente] = useState(false);
+  const [asistenteEditando, setAsistenteEditando] = useState(null);
+  const [asistenteEliminando, setAsistenteEliminando] = useState(null);
+  const [errorModalAsistente, setErrorModalAsistente] = useState('');
 
   const [busqueda, setBusqueda] = useState('');
   const [tipoBusqueda, setTipoBusqueda] = useState('asistente');
@@ -80,9 +88,11 @@ function DetalleEvento() {
   };
 
   const crearAsistente = async (nuevoAsistente) => {
+    if (guardandoAsistente) return;
+
     try {
       setGuardandoAsistente(true);
-      setErrorAsistentes('');
+      setErrorModalAsistente('');
 
       await asistenteService.crear(id, nuevoAsistente);
 
@@ -91,14 +101,72 @@ function DetalleEvento() {
       await cargarAsistentes();
       await cargarEstadisticas();
     } catch (errorActual) {
-      setErrorAsistentes(errorActual.message);
+      setErrorModalAsistente(errorActual.message);
+    } finally {
+      setGuardandoAsistente(false);
+    }
+  };
+
+  const importarAsistentes = async (datosImportacion) => {
+    if (guardandoAsistente) return;
+
+    try {
+      setGuardandoAsistente(true);
+
+      await asistenteService.importar(id, datosImportacion);
+      setMostrarModalImportacion(false);
+
+      await cargarAsistentes();
+      await cargarEstadisticas();
+    } finally {
+      // El modal recibe el error para mostrarlo sin borrar la lista pegada.
+      setGuardandoAsistente(false);
+    }
+  };
+
+  const actualizarAsistente = async (datosActualizados) => {
+    if (!asistenteEditando || guardandoAsistente) return;
+
+    try {
+      setGuardandoAsistente(true);
+      setErrorModalAsistente('');
+
+      await asistenteService.actualizar(id, asistenteEditando.id, datosActualizados);
+      setAsistenteEditando(null);
+
+      await cargarAsistentes();
+      await cargarEstadisticas();
+    } catch (errorActual) {
+      setErrorModalAsistente(errorActual.message);
+    } finally {
+      setGuardandoAsistente(false);
+    }
+  };
+
+  const eliminarAsistente = async () => {
+    if (!asistenteEliminando || guardandoAsistente) return;
+
+    try {
+      setGuardandoAsistente(true);
+      setErrorModalAsistente('');
+
+      await asistenteService.eliminar(id, asistenteEliminando.id);
+      setAsistenteEliminando(null);
+
+      await cargarAsistentes();
+      await cargarEstadisticas();
+    } catch (errorActual) {
+      setErrorModalAsistente(errorActual.message);
     } finally {
       setGuardandoAsistente(false);
     }
   };
 
   const cambiarAsistencia = async (asistenteId, asistio) => {
+    if (guardandoAsistente) return;
+
     try {
+      setGuardandoAsistente(true);
       setErrorAsistentes('');
 
       await asistenteService.actualizarAsistencia(
@@ -111,6 +179,8 @@ function DetalleEvento() {
       await cargarEstadisticas();
     } catch (errorActual) {
       setErrorAsistentes(errorActual.message);
+    } finally {
+      setGuardandoAsistente(false);
     }
   };
   const asistentesFiltrados = asistentes.filter((asistente) => {
@@ -151,7 +221,7 @@ function DetalleEvento() {
           <div className="flex items-center gap-3 sm:gap-5">
             <Link
               to="/inicio"
-              className="inline-flex items-center gap-2 text-sm font-medium !text-[#B11226] transition-all duration-200 hover:-translate-x-1 hover:!text-[#8F0E20]"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium !text-[#B11226] transition-all duration-200 hover:-translate-x-1 hover:!text-[#8F0E20]"
             >
               <span className="text-lg">←</span>
               <span>Volver a eventos</span>
@@ -159,14 +229,14 @@ function DetalleEvento() {
 
             {!cargando && !error && evento && (
               <>
-                <div className="hidden h-9 w-1 rounded-full bg-gradient-to-b from-[#B11226] to-transparent sm:block" />
+                <div className="hidden h-9 w-1 shrink-0 rounded-full bg-gradient-to-b from-[#B11226] to-transparent sm:block" />
 
-                <div>
+                <div className="min-w-0 flex-1">
                   <h1 className="text-2xl font-bold text-white sm:text-3xl">
                     Gestion de evento
                   </h1>
 
-                  <p className="mt-1 text-sm text-zinc-500">
+                  <p className="detalle-texto-completo mt-1 text-sm text-zinc-500">
                     {evento.nombre}
                   </p>
                 </div>
@@ -193,11 +263,11 @@ function DetalleEvento() {
                 EVENTO
               </span>
 
-              <h2 className="mt-3 text-2xl font-bold text-white">
+              <h2 className="detalle-texto-completo mt-3 text-2xl font-bold text-white">
                 {evento.nombre}
               </h2>
 
-              <p className="mt-3 text-zinc-400">
+              <p className="detalle-texto-completo mt-3 text-zinc-400">
                 {evento.descripcion || 'Sin descripcion'}
               </p>
             </section>
@@ -278,16 +348,34 @@ function DetalleEvento() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setErrorAsistentes('');
-                    setMostrarModalAsistente(true);
-                  }}
-                  className="!m-0 inline-flex !w-auto items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20]"
-                >
-                  + Agregar asistente
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorAsistentes('');
+                      setErrorModalAsistente('');
+                      setMostrarModalAsistente(true);
+                    }}
+                    disabled={guardandoAsistente}
+                    className="!m-0 inline-flex !w-auto items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    + Agregar asistente
+                  </button>
+
+                  {esAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setErrorAsistentes('');
+                        setMostrarModalImportacion(true);
+                      }}
+                      disabled={guardandoAsistente}
+                      className="!m-0 inline-flex !w-auto items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      + Importar
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="mb-6 flex flex-col gap-3 sm:flex-row">
                 <input
@@ -334,73 +422,141 @@ function DetalleEvento() {
                 asistentesFiltrados.length > 0 && (
                   <div className="space-y-3">
                     {asistentesFiltrados.map((asistente) => (
-                      <article
+                      <div
                         key={asistente.id}
-                        className="flex flex-col gap-4 rounded-xl border border-zinc-800 bg-[#18181d] p-5 lg:flex-row lg:items-center lg:justify-between"
+                        className="flex flex-col gap-3 sm:flex-row sm:items-center"
                       >
-                        <div>
-                          <h3 className="text-lg font-semibold text-white">
-                            {asistente.nombre || 'Sin nombre registrado'}
-                          </h3>
+                        <article className="flex min-w-0 flex-1 flex-col gap-4 rounded-xl border border-zinc-800 bg-[#18181d] p-5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-3">
+                              <h3 className="detalle-texto-completo min-w-0 text-lg font-semibold text-white">
+                                {asistente.nombre || 'Sin nombre registrado'}
+                              </h3>
 
-                          <p className="mt-1 text-sm text-zinc-500">
-                            RUT: {asistente.rut || 'Sin RUT'}
-                          </p>
-                        </div>
+                              <span
+                                className={`asistencia-indicador${asistente.asistio === true ? ' asistencia-indicador--presente' : ''}`}
+                                tabIndex={0}
+                                aria-describedby={`estado-asistencia-${asistente.id}`}
+                              >
+                                <span className="asistencia-indicador-luz" aria-hidden="true" />
+                                <span
+                                  id={`estado-asistencia-${asistente.id}`}
+                                  className="asistencia-indicador-ayuda"
+                                  role="tooltip"
+                                >
+                                  {asistente.asistio === true ? 'Presente' : 'Ausente'}
+                                </span>
+                              </span>
+                            </div>
 
-                        <div className="flex flex-col gap-3 lg:items-end">
-                          <span className="w-fit rounded-full bg-[#3f1d28] px-3 py-1.5 text-xs font-semibold text-red-300">
-                            {asistente.staff_nombre || 'Sin staff asignado'}
-                          </span>
+                            <p className="mt-1 text-sm text-zinc-500">
+                              RUT: {asistente.rut || 'Sin RUT'}
+                            </p>
+                          </div>
 
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={
-                                asistente.asistio === true
-                                  ? 'rounded-full bg-emerald-950 px-3 py-1.5 text-xs font-semibold text-emerald-400'
-                                  : 'rounded-full bg-red-950 px-3 py-1.5 text-xs font-semibold text-red-400'
-                              }
-                            >
-                              {asistente.asistio === true
-                                ? 'Presente'
-                                : 'Ausente'}
+                          <div className="flex min-w-0 flex-col items-start gap-3 sm:max-w-[40%] sm:items-end">
+                            <span className="detalle-texto-completo max-w-full rounded-full bg-[#3f1d28] px-3 py-1.5 text-xs font-semibold text-red-300">
+                              {asistente.staff_nombre || 'Sin staff asignado'}
                             </span>
 
-                            <button
-                              type="button"
-                              onClick={() =>
-                                cambiarAsistencia(asistente.id, true)
-                              }
-                              disabled={asistente.asistio === true}
-                              className="!m-0 !w-auto rounded-md !bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white transition hover:!bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              Presente
-                            </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  cambiarAsistencia(asistente.id, true)
+                                }
+                                disabled={guardandoAsistente || asistente.asistio === true}
+                                title="Marcar presente"
+                                aria-label="Marcar presente"
+                                className="!m-0 inline-flex !h-10 !w-10 items-center justify-center rounded-md !bg-emerald-950 !p-0 !text-emerald-400 transition hover:!bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="m5 12 4 4 10-10" />
+                                </svg>
+                              </button>
 
-                            <button
-                              type="button"
-                              onClick={() =>
-                                cambiarAsistencia(asistente.id, false)
-                              }
-                              disabled={asistente.asistio === false}
-                              className="!m-0 !w-auto rounded-md !bg-zinc-700 px-3 py-1.5 text-xs font-medium text-white transition hover:!bg-zinc-600 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              Ausente
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  cambiarAsistencia(asistente.id, false)
+                                }
+                                disabled={guardandoAsistente || asistente.asistio === false}
+                                title="Marcar ausente"
+                                aria-label="Marcar ausente"
+                                className="!m-0 inline-flex !h-10 !w-10 items-center justify-center rounded-md !bg-zinc-800 !p-0 !text-zinc-300 transition hover:!bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                                  <path d="m6 6 12 12M18 6 6 18" />
+                                </svg>
+                              </button>
+                            </div>
                           </div>
+                        </article>
+
+                        <div className="flex shrink-0 flex-col gap-2 sm:w-28">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setErrorModalAsistente('');
+                              setAsistenteEditando(asistente);
+                            }}
+                            disabled={guardandoAsistente}
+                            className="!m-0 !w-full rounded-md !bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-200 transition hover:!bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Actualizar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setErrorModalAsistente('');
+                              setAsistenteEliminando(asistente);
+                            }}
+                            disabled={guardandoAsistente}
+                            className="!m-0 !w-full rounded-md !bg-[#5a1823] px-3 py-2 text-sm font-medium text-red-100 transition hover:!bg-[#7d1c2b] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Eliminar
+                          </button>
                         </div>
-                      </article>
+                      </div>
                     ))}
                   </div>
                 )}
 
-              {mostrarModalAsistente && (
+              {(mostrarModalAsistente || asistenteEditando) && (
                 <CrearAsistenteModal
+                  key={asistenteEditando?.id ?? 'nuevo'}
                   staff={staff}
-                  alCerrar={() => setMostrarModalAsistente(false)}
-                  alCrear={crearAsistente}
+                  asistente={asistenteEditando}
+                  alCerrar={() => {
+                    setMostrarModalAsistente(false);
+                    setAsistenteEditando(null);
+                    setErrorModalAsistente('');
+                  }}
+                  alGuardar={asistenteEditando ? actualizarAsistente : crearAsistente}
                   guardando={guardandoAsistente}
-                  error={errorAsistentes}
+                  error={errorModalAsistente}
+                />
+              )}
+
+              {mostrarModalImportacion && (
+                <ImportarAsistentesModal
+                  staff={staff}
+                  alCerrar={() => setMostrarModalImportacion(false)}
+                  alImportar={importarAsistentes}
+                  guardando={guardandoAsistente}
+                />
+              )}
+
+              {asistenteEliminando && (
+                <EliminarAsistenteModal
+                  asistente={asistenteEliminando}
+                  alCerrar={() => {
+                    setAsistenteEliminando(null);
+                    setErrorModalAsistente('');
+                  }}
+                  alEliminar={eliminarAsistente}
+                  guardando={guardandoAsistente}
+                  error={errorModalAsistente}
                 />
               )}
             </section>
