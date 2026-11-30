@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import CampoContrasena from './CampoContrasena.jsx';
 
 function CrearUsuarioModal({ alCerrar, alCrear, guardando }) {
   const [nombre, setNombre] = useState('');
@@ -63,9 +64,8 @@ function CrearUsuarioModal({ alCerrar, alCrear, guardando }) {
 
         <div className="modal-grupo">
           <label htmlFor="usuarioClaveTemporal">Contrasena temporal</label>
-          <input
+          <CampoContrasena
             id="usuarioClaveTemporal"
-            type="password"
             minLength="8"
             value={contrasenaTemporal}
             onChange={(evento) => setContrasenaTemporal(evento.target.value)}

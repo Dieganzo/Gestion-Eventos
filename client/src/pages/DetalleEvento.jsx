@@ -151,7 +151,7 @@ function DetalleEvento() {
           <div className="flex items-center gap-3 sm:gap-5">
             <Link
               to="/inicio"
-              className="inline-flex items-center gap-2 text-sm font-medium !text-[#B11226] transition-all duration-200 hover:-translate-x-1 hover:!text-[#8F0E20]"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium !text-[#B11226] transition-all duration-200 hover:-translate-x-1 hover:!text-[#8F0E20]"
             >
               <span className="text-lg">←</span>
               <span>Volver a eventos</span>
@@ -159,14 +159,14 @@ function DetalleEvento() {
 
             {!cargando && !error && evento && (
               <>
-                <div className="hidden h-9 w-1 rounded-full bg-gradient-to-b from-[#B11226] to-transparent sm:block" />
+                <div className="hidden h-9 w-1 shrink-0 rounded-full bg-gradient-to-b from-[#B11226] to-transparent sm:block" />
 
-                <div>
+                <div className="min-w-0 flex-1">
                   <h1 className="text-2xl font-bold text-white sm:text-3xl">
                     Gestion de evento
                   </h1>
 
-                  <p className="mt-1 text-sm text-zinc-500">
+                  <p className="detalle-texto-completo mt-1 text-sm text-zinc-500">
                     {evento.nombre}
                   </p>
                 </div>
@@ -193,11 +193,11 @@ function DetalleEvento() {
                 EVENTO
               </span>
 
-              <h2 className="mt-3 text-2xl font-bold text-white">
+              <h2 className="detalle-texto-completo mt-3 text-2xl font-bold text-white">
                 {evento.nombre}
               </h2>
 
-              <p className="mt-3 text-zinc-400">
+              <p className="detalle-texto-completo mt-3 text-zinc-400">
                 {evento.descripcion || 'Sin descripcion'}
               </p>
             </section>
@@ -339,9 +339,26 @@ function DetalleEvento() {
                         className="flex flex-col gap-4 rounded-xl border border-zinc-800 bg-[#18181d] p-5 lg:flex-row lg:items-center lg:justify-between"
                       >
                         <div>
-                          <h3 className="text-lg font-semibold text-white">
-                            {asistente.nombre || 'Sin nombre registrado'}
-                          </h3>
+                          <div className="flex items-center gap-3">
+                            <h3 className="text-lg font-semibold text-white">
+                              {asistente.nombre || 'Sin nombre registrado'}
+                            </h3>
+
+                            <span
+                              className={`asistencia-indicador${asistente.asistio === true ? ' asistencia-indicador--presente' : ''}`}
+                              tabIndex={0}
+                              aria-describedby={`estado-asistencia-${asistente.id}`}
+                            >
+                              <span className="asistencia-indicador-luz" aria-hidden="true" />
+                              <span
+                                id={`estado-asistencia-${asistente.id}`}
+                                className="asistencia-indicador-ayuda"
+                                role="tooltip"
+                              >
+                                {asistente.asistio === true ? 'Presente' : 'Ausente'}
+                              </span>
+                            </span>
+                          </div>
 
                           <p className="mt-1 text-sm text-zinc-500">
                             RUT: {asistente.rut || 'Sin RUT'}
@@ -354,18 +371,6 @@ function DetalleEvento() {
                           </span>
 
                           <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={
-                                asistente.asistio === true
-                                  ? 'rounded-full bg-emerald-950 px-3 py-1.5 text-xs font-semibold text-emerald-400'
-                                  : 'rounded-full bg-red-950 px-3 py-1.5 text-xs font-semibold text-red-400'
-                              }
-                            >
-                              {asistente.asistio === true
-                                ? 'Presente'
-                                : 'Ausente'}
-                            </span>
-
                             <button
                               type="button"
                               onClick={() =>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import CrearUsuarioModal from '../components/CrearUsuarioModal.jsx';
 import EditarUsuarioModal from '../components/EditarUsuarioModal.jsx';
 import EliminarUsuarioModal from '../components/EliminarUsuarioModal.jsx';
@@ -13,7 +13,6 @@ const obtenerSesion = () => {
 };
 
 function GestionUsuarios() {
-  const navegar = useNavigate();
   const sesion = obtenerSesion();
   const usuarioActual = sesion?.usuario;
   const [usuarios, setUsuarios] = useState([]);
@@ -105,18 +104,23 @@ function GestionUsuarios() {
     <main className="min-h-screen bg-[#121216] px-4 py-10 text-zinc-100 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <header className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <button
-              type="button"
-              onClick={() => navegar('/inicio')}
-              className="mb-4 !m-0 !w-auto rounded-lg !bg-zinc-800 px-3 py-2 text-sm text-zinc-300 transition hover:!bg-zinc-700"
+          <div className="flex flex-col items-start gap-2 sm:min-h-24 sm:flex-row sm:items-center sm:gap-5">
+            <Link
+              to="/inicio"
+              className="inline-flex items-center gap-2 text-sm font-medium !text-[#B11226] transition-all duration-200 hover:-translate-x-1 hover:!text-[#8F0E20]"
             >
-              Volver a eventos
-            </button>
-            <h1 className="text-2xl font-bold text-white sm:text-3xl">Administrar usuarios</h1>
-            <p className="mt-1 text-sm text-zinc-500">
-              Crea cuentas con clave temporal y asigna sus permisos.
-            </p>
+              <span className="text-lg">&larr;</span>
+              <span>Volver a eventos</span>
+            </Link>
+
+            <div className="hidden h-9 w-1 rounded-full bg-gradient-to-b from-[#B11226] to-transparent sm:block" />
+
+            <div>
+              <h1 className="text-2xl font-bold text-white sm:text-3xl">Administrar usuarios</h1>
+              <p className="mt-1 text-sm text-zinc-500">
+                Crea cuentas con clave temporal y asigna sus permisos.
+              </p>
+            </div>
           </div>
 
           <button

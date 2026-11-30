@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import CampoContrasena from '../components/CampoContrasena.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
@@ -83,9 +84,8 @@ function Login() {
               Contrasena
             </label>
 
-            <input
+            <CampoContrasena
               id="contrasena"
-              type="password"
               value={contrasena}
               onChange={(evento) => setContrasena(evento.target.value)}
               placeholder="Tu contrasena"
