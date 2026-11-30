@@ -16,15 +16,22 @@ const formatearRut = (valor) => {
   return `${cuerpoConPuntos}-${digito}`;
 };
 
-function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando, error }) {
-  const [nombre, setNombre] = useState('');
-  const [rut, setRut] = useState('');
-  const [staffId, setStaffId] = useState('');
+function CrearAsistenteModal({ staff, asistente = null, alCerrar, alGuardar, guardando, error }) {
+  const esEdicion = asistente !== null;
+  const [nombre, setNombre] = useState(asistente?.nombre || '');
+  const [rut, setRut] = useState(asistente?.rut ? formatearRut(asistente.rut) : '');
+  const [staffId, setStaffId] = useState(String(asistente?.staff_id ?? ''));
+
+  const cerrarModal = () => {
+    if (!guardando) alCerrar();
+  };
 
   const enviarFormulario = async (e) => {
     e.preventDefault();
 
-    await alCrear({
+    if (guardando) return;
+
+    await alGuardar({
       nombre,
       rut,
       staff_id: Number(staffId)
@@ -32,14 +39,17 @@ function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando, error }) {
   };
 
   return (
-    <div className="modal-fondo" onClick={alCerrar}>
+    <div className="modal-fondo" onClick={cerrarModal}>
       <form
         className="modal-contenido"
         onSubmit={enviarFormulario}
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-modal-asistente"
       >
         <div className="modal-encabezado">
-          <h2>Agregar asistente</h2>
+          <h2 id="titulo-modal-asistente">{esEdicion ? 'Actualizar asistente' : 'Agregar asistente'}</h2>
         </div>
 
         <div className="modal-grupo">
@@ -51,6 +61,7 @@ function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando, error }) {
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Ej: Pedro González"
             maxLength={255}
+            disabled={guardando}
           />
         </div>
 
@@ -63,6 +74,7 @@ function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando, error }) {
             onChange={(e) => setRut(formatearRut(e.target.value))}
             placeholder="Ej: 12.345.678-5"
             maxLength={20}
+            disabled={guardando}
             autoFocus
             required
           />
@@ -74,6 +86,7 @@ function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando, error }) {
             id="staffAsistente"
             value={staffId}
             onChange={(e) => setStaffId(e.target.value)}
+            disabled={guardando}
             required
           >
             <option value="">Selecciona un staff</option>
@@ -92,7 +105,7 @@ function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando, error }) {
           <button
             className="modal-cancelar"
             type="button"
-            onClick={alCerrar}
+            onClick={cerrarModal}
             disabled={guardando}
           >
             Cancelar
@@ -103,7 +116,9 @@ function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando, error }) {
             type="submit"
             disabled={guardando}
           >
-            {guardando ? 'Agregando...' : 'Agregar'}
+            {esEdicion
+              ? (guardando ? 'Guardando...' : 'Guardar cambios')
+              : (guardando ? 'Agregando...' : 'Agregar')}
           </button>
         </div>
       </form>

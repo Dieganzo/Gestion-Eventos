@@ -10,6 +10,17 @@ export const asistenteService = {
       body: JSON.stringify(nuevoAsistente)
     }),
 
+  actualizar: (eventoId, asistenteId, datosActualizados) =>
+    apiFetch(`/eventos/${eventoId}/asistentes/${asistenteId}`, {
+      method: 'PUT',
+      body: JSON.stringify(datosActualizados)
+    }),
+
+  eliminar: (eventoId, asistenteId) =>
+    apiFetch(`/eventos/${eventoId}/asistentes/${asistenteId}`, {
+      method: 'DELETE'
+    }),
+
   actualizarAsistencia: (eventoId, asistenteId, asistio) =>
     apiFetch(`/eventos/${eventoId}/asistentes/${asistenteId}/asistencia`, {
       method: 'PATCH',

@@ -4,6 +4,7 @@ import { eventoService } from '../services/eventoService.js';
 import { asistenteService } from '../services/asistenteService.js';
 import { staffService } from '../services/staffService.js';
 import CrearAsistenteModal from '../components/CrearAsistenteModal.jsx';
+import EliminarAsistenteModal from '../components/EliminarAsistenteModal.jsx';
 import '../styles/detalle-evento.css';
 
 function DetalleEvento() {
@@ -24,6 +25,9 @@ function DetalleEvento() {
   const [staff, setStaff] = useState([]);
   const [mostrarModalAsistente, setMostrarModalAsistente] = useState(false);
   const [guardandoAsistente, setGuardandoAsistente] = useState(false);
+  const [asistenteEditando, setAsistenteEditando] = useState(null);
+  const [asistenteEliminando, setAsistenteEliminando] = useState(null);
+  const [errorModalAsistente, setErrorModalAsistente] = useState('');
 
   const [busqueda, setBusqueda] = useState('');
   const [tipoBusqueda, setTipoBusqueda] = useState('asistente');
@@ -80,9 +84,11 @@ function DetalleEvento() {
   };
 
   const crearAsistente = async (nuevoAsistente) => {
+    if (guardandoAsistente) return;
+
     try {
       setGuardandoAsistente(true);
-      setErrorAsistentes('');
+      setErrorModalAsistente('');
 
       await asistenteService.crear(id, nuevoAsistente);
 
@@ -91,14 +97,55 @@ function DetalleEvento() {
       await cargarAsistentes();
       await cargarEstadisticas();
     } catch (errorActual) {
-      setErrorAsistentes(errorActual.message);
+      setErrorModalAsistente(errorActual.message);
+    } finally {
+      setGuardandoAsistente(false);
+    }
+  };
+
+  const actualizarAsistente = async (datosActualizados) => {
+    if (!asistenteEditando || guardandoAsistente) return;
+
+    try {
+      setGuardandoAsistente(true);
+      setErrorModalAsistente('');
+
+      await asistenteService.actualizar(id, asistenteEditando.id, datosActualizados);
+      setAsistenteEditando(null);
+
+      await cargarAsistentes();
+      await cargarEstadisticas();
+    } catch (errorActual) {
+      setErrorModalAsistente(errorActual.message);
+    } finally {
+      setGuardandoAsistente(false);
+    }
+  };
+
+  const eliminarAsistente = async () => {
+    if (!asistenteEliminando || guardandoAsistente) return;
+
+    try {
+      setGuardandoAsistente(true);
+      setErrorModalAsistente('');
+
+      await asistenteService.eliminar(id, asistenteEliminando.id);
+      setAsistenteEliminando(null);
+
+      await cargarAsistentes();
+      await cargarEstadisticas();
+    } catch (errorActual) {
+      setErrorModalAsistente(errorActual.message);
     } finally {
       setGuardandoAsistente(false);
     }
   };
 
   const cambiarAsistencia = async (asistenteId, asistio) => {
+    if (guardandoAsistente) return;
+
     try {
+      setGuardandoAsistente(true);
       setErrorAsistentes('');
 
       await asistenteService.actualizarAsistencia(
@@ -111,6 +158,8 @@ function DetalleEvento() {
       await cargarEstadisticas();
     } catch (errorActual) {
       setErrorAsistentes(errorActual.message);
+    } finally {
+      setGuardandoAsistente(false);
     }
   };
   const asistentesFiltrados = asistentes.filter((asistente) => {
@@ -282,9 +331,11 @@ function DetalleEvento() {
                   type="button"
                   onClick={() => {
                     setErrorAsistentes('');
+                    setErrorModalAsistente('');
                     setMostrarModalAsistente(true);
                   }}
-                  className="!m-0 inline-flex !w-auto items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20]"
+                  disabled={guardandoAsistente}
+                  className="!m-0 inline-flex !w-auto items-center justify-center rounded-lg !bg-[#B11226] px-4 py-2.5 text-sm font-medium text-white transition hover:!bg-[#8F0E20] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   + Agregar asistente
                 </button>
@@ -334,78 +385,132 @@ function DetalleEvento() {
                 asistentesFiltrados.length > 0 && (
                   <div className="space-y-3">
                     {asistentesFiltrados.map((asistente) => (
-                      <article
+                      <div
                         key={asistente.id}
-                        className="flex flex-col gap-4 rounded-xl border border-zinc-800 bg-[#18181d] p-5 lg:flex-row lg:items-center lg:justify-between"
+                        className="flex flex-col gap-3 sm:flex-row sm:items-center"
                       >
-                        <div>
-                          <div className="flex items-center gap-3">
-                            <h3 className="text-lg font-semibold text-white">
-                              {asistente.nombre || 'Sin nombre registrado'}
-                            </h3>
+                        <article className="flex min-w-0 flex-1 flex-col gap-4 rounded-xl border border-zinc-800 bg-[#18181d] p-5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-3">
+                              <h3 className="detalle-texto-completo min-w-0 text-lg font-semibold text-white">
+                                {asistente.nombre || 'Sin nombre registrado'}
+                              </h3>
 
-                            <span
-                              className={`asistencia-indicador${asistente.asistio === true ? ' asistencia-indicador--presente' : ''}`}
-                              tabIndex={0}
-                              aria-describedby={`estado-asistencia-${asistente.id}`}
-                            >
-                              <span className="asistencia-indicador-luz" aria-hidden="true" />
                               <span
-                                id={`estado-asistencia-${asistente.id}`}
-                                className="asistencia-indicador-ayuda"
-                                role="tooltip"
+                                className={`asistencia-indicador${asistente.asistio === true ? ' asistencia-indicador--presente' : ''}`}
+                                tabIndex={0}
+                                aria-describedby={`estado-asistencia-${asistente.id}`}
                               >
-                                {asistente.asistio === true ? 'Presente' : 'Ausente'}
+                                <span className="asistencia-indicador-luz" aria-hidden="true" />
+                                <span
+                                  id={`estado-asistencia-${asistente.id}`}
+                                  className="asistencia-indicador-ayuda"
+                                  role="tooltip"
+                                >
+                                  {asistente.asistio === true ? 'Presente' : 'Ausente'}
+                                </span>
                               </span>
+                            </div>
+
+                            <p className="mt-1 text-sm text-zinc-500">
+                              RUT: {asistente.rut || 'Sin RUT'}
+                            </p>
+                          </div>
+
+                          <div className="flex min-w-0 flex-col items-start gap-3 sm:max-w-[40%] sm:items-end">
+                            <span className="detalle-texto-completo max-w-full rounded-full bg-[#3f1d28] px-3 py-1.5 text-xs font-semibold text-red-300">
+                              {asistente.staff_nombre || 'Sin staff asignado'}
                             </span>
+
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  cambiarAsistencia(asistente.id, true)
+                                }
+                                disabled={guardandoAsistente || asistente.asistio === true}
+                                title="Marcar presente"
+                                aria-label="Marcar presente"
+                                className="!m-0 inline-flex !h-10 !w-10 items-center justify-center rounded-md !bg-emerald-950 !p-0 !text-emerald-400 transition hover:!bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="m5 12 4 4 10-10" />
+                                </svg>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  cambiarAsistencia(asistente.id, false)
+                                }
+                                disabled={guardandoAsistente || asistente.asistio === false}
+                                title="Marcar ausente"
+                                aria-label="Marcar ausente"
+                                className="!m-0 inline-flex !h-10 !w-10 items-center justify-center rounded-md !bg-zinc-800 !p-0 !text-zinc-300 transition hover:!bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                                  <path d="m6 6 12 12M18 6 6 18" />
+                                </svg>
+                              </button>
+                            </div>
                           </div>
+                        </article>
 
-                          <p className="mt-1 text-sm text-zinc-500">
-                            RUT: {asistente.rut || 'Sin RUT'}
-                          </p>
+                        <div className="flex shrink-0 flex-col gap-2 sm:w-28">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setErrorModalAsistente('');
+                              setAsistenteEditando(asistente);
+                            }}
+                            disabled={guardandoAsistente}
+                            className="!m-0 !w-full rounded-md !bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-200 transition hover:!bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Actualizar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setErrorModalAsistente('');
+                              setAsistenteEliminando(asistente);
+                            }}
+                            disabled={guardandoAsistente}
+                            className="!m-0 !w-full rounded-md !bg-[#5a1823] px-3 py-2 text-sm font-medium text-red-100 transition hover:!bg-[#7d1c2b] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Eliminar
+                          </button>
                         </div>
-
-                        <div className="flex flex-col gap-3 lg:items-end">
-                          <span className="w-fit rounded-full bg-[#3f1d28] px-3 py-1.5 text-xs font-semibold text-red-300">
-                            {asistente.staff_nombre || 'Sin staff asignado'}
-                          </span>
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                cambiarAsistencia(asistente.id, true)
-                              }
-                              disabled={asistente.asistio === true}
-                              className="!m-0 !w-auto rounded-md !bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white transition hover:!bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              Presente
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                cambiarAsistencia(asistente.id, false)
-                              }
-                              disabled={asistente.asistio === false}
-                              className="!m-0 !w-auto rounded-md !bg-zinc-700 px-3 py-1.5 text-xs font-medium text-white transition hover:!bg-zinc-600 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              Ausente
-                            </button>
-                          </div>
-                        </div>
-                      </article>
+                      </div>
                     ))}
                   </div>
                 )}
 
-              {mostrarModalAsistente && (
+              {(mostrarModalAsistente || asistenteEditando) && (
                 <CrearAsistenteModal
+                  key={asistenteEditando?.id ?? 'nuevo'}
                   staff={staff}
-                  alCerrar={() => setMostrarModalAsistente(false)}
-                  alCrear={crearAsistente}
+                  asistente={asistenteEditando}
+                  alCerrar={() => {
+                    setMostrarModalAsistente(false);
+                    setAsistenteEditando(null);
+                    setErrorModalAsistente('');
+                  }}
+                  alGuardar={asistenteEditando ? actualizarAsistente : crearAsistente}
                   guardando={guardandoAsistente}
-                  error={errorAsistentes}
+                  error={errorModalAsistente}
+                />
+              )}
+
+              {asistenteEliminando && (
+                <EliminarAsistenteModal
+                  asistente={asistenteEliminando}
+                  alCerrar={() => {
+                    setAsistenteEliminando(null);
+                    setErrorModalAsistente('');
+                  }}
+                  alEliminar={eliminarAsistente}
+                  guardando={guardandoAsistente}
+                  error={errorModalAsistente}
                 />
               )}
             </section>
