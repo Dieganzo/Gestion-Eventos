@@ -1,10 +1,11 @@
 import pool from '../database/connection.js';
 import { normalizarRut } from '../helpers/rutHelper.js';
 import { calcularPorcentajeAsistencia } from '../helpers/asistenciaHelper.js';
+import { procesarListaMasivaAsistentes } from '../utils/listaMasivaAsistentes.js';
 
 // Verifica que exista un evento
-const existeEvento = async (eventoId) => {
-  const resultado = await pool.query(
+const existeEvento = async (eventoId, cliente = pool) => {
+  const resultado = await cliente.query(
     'SELECT id FROM evento WHERE id = $1',
     [eventoId]
   );
@@ -13,8 +14,8 @@ const existeEvento = async (eventoId) => {
 };
 
 // Verifica que exista un staff
-const existeStaff = async (staffId) => {
-  const resultado = await pool.query(
+const existeStaff = async (staffId, cliente = pool) => {
+  const resultado = await cliente.query(
     'SELECT id FROM staff WHERE id = $1',
     [staffId]
   );
@@ -112,6 +113,116 @@ export const crearAsistente = async (req, res) => {
     res.status(500).json({
       error: 'Error al crear el asistente'
     });
+  }
+};
+
+
+// POST /api/eventos/:eventoId/asistentes/importar
+// Importa una lista completa para un mismo staff, sin guardar listas incompletas.
+export const importarAsistentes = async (req, res) => {
+  const { eventoId } = req.params;
+  const { texto, staff_id } = req.body;
+  const { asistentes, errores } = procesarListaMasivaAsistentes(texto);
+
+  if (errores.length > 0) {
+    return res.status(400).json({
+      error: 'Revisa las lineas indicadas.',
+      errores
+    });
+  }
+
+  if (asistentes.length === 0) {
+    return res.status(400).json({ error: 'La lista no contiene asistentes para importar' });
+  }
+
+  let cliente;
+  let transaccionActiva = false;
+  let asistenteEnProceso = null;
+  let errorAlRevertir;
+
+  try {
+    cliente = await pool.connect();
+    await cliente.query('BEGIN');
+    transaccionActiva = true;
+
+    if (!(await existeEvento(eventoId, cliente))) {
+      await cliente.query('ROLLBACK');
+      transaccionActiva = false;
+      return res.status(404).json({ error: 'El evento no existe' });
+    }
+
+    if (!(await existeStaff(staff_id, cliente))) {
+      await cliente.query('ROLLBACK');
+      transaccionActiva = false;
+      return res.status(404).json({ error: 'El staff seleccionado no existe' });
+    }
+
+    const rutsSinFormato = asistentes.map(({ rut }) => rut.replace(/[.-]/g, ''));
+    const existentes = await cliente.query(
+      `SELECT rut FROM asistentes
+       WHERE evento_id = $1
+         AND upper(regexp_replace(rut, '[.[:space:]-]', '', 'g')) = ANY($2::text[])`,
+      [eventoId, rutsSinFormato]
+    );
+    const rutsRegistrados = new Set(existentes.rows.map(({ rut }) => normalizarRut(rut)));
+    const erroresDuplicados = asistentes
+      .filter(({ rut }) => rutsRegistrados.has(rut))
+      .map(({ linea, rut }) => ({
+        linea,
+        mensaje: `En la linea ${linea} el RUT ${rut} ya esta registrado en este evento.`
+      }));
+
+    if (erroresDuplicados.length > 0) {
+      await cliente.query('ROLLBACK');
+      transaccionActiva = false;
+      return res.status(409).json({
+        error: 'Revisa los RUT repetidos.',
+        errores: erroresDuplicados
+      });
+    }
+
+    for (const asistente of asistentes) {
+      asistenteEnProceso = asistente;
+      await cliente.query(
+        `INSERT INTO asistentes (evento_id, staff_id, nombre, rut)
+         VALUES ($1, $2, $3, $4)`,
+        [eventoId, staff_id, asistente.nombre, asistente.rut]
+      );
+    }
+
+    await cliente.query('COMMIT');
+    transaccionActiva = false;
+    return res.status(201).json({
+      cantidad: asistentes.length,
+      mensaje: `Se importaron ${asistentes.length} asistentes correctamente`
+    });
+  } catch (error) {
+    if (cliente && transaccionActiva) {
+      try {
+        await cliente.query('ROLLBACK');
+      } catch (errorRollback) {
+        errorAlRevertir = errorRollback;
+        console.error('Error al revertir la importacion:', errorRollback);
+      }
+    }
+
+    // El indice unico tambien protege si otra solicitud registra el RUT al mismo tiempo.
+    if (error.code === '23505'
+      && error.constraint === 'idx_asistentes_evento_rut'
+      && asistenteEnProceso) {
+      return res.status(409).json({
+        error: 'Se detecto un RUT repetido durante la importacion.',
+        errores: [{
+          linea: asistenteEnProceso.linea,
+          mensaje: `En la linea ${asistenteEnProceso.linea} el RUT ${asistenteEnProceso.rut} ya esta registrado en este evento.`
+        }]
+      });
+    }
+
+    console.error('Error al importar asistentes:', error);
+    return res.status(500).json({ error: 'No fue posible completar la importacion de asistentes' });
+  } finally {
+    cliente?.release(errorAlRevertir);
   }
 };
 

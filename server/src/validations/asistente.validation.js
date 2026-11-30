@@ -32,6 +32,27 @@ export const crearAsistenteSchema = datosAsistente;
 
 export const actualizarAsistenteSchema = datosAsistente;
 
+export const asistenteImportadoSchema = Joi.object({
+  nombre: datosAsistente.extract('nombre').max(255).messages({
+    'string.max': 'El nombre del asistente no puede superar los 255 caracteres'
+  }),
+  rut: datosAsistente.extract('rut')
+});
+
+export const importarAsistentesSchema = Joi.object({
+  // No usar trim(): los saltos iniciales se conservan para indicar la linea correcta.
+  texto: Joi.string().pattern(/\S/).required().messages({
+    'string.base': 'Pega una lista de asistentes valida, por favor',
+    'string.empty': 'Pega una lista de asistentes, por favor',
+    'string.pattern.base': 'Pega una lista de asistentes, por favor',
+    'any.required': 'Pega una lista de asistentes, por favor'
+  }),
+  staff_id: datosAsistente.extract('staff_id')
+}).required().unknown(true).messages({
+  'object.base': 'Los datos deben enviarse como un objeto',
+  'any.required': 'Los datos de la importacion son obligatorios'
+});
+
 export const actualizarAsistenciaSchema = Joi.object({
   // strict() evita convertir los textos "true" y "false" en booleanos.
   asistio: Joi.boolean().strict().required().messages({
