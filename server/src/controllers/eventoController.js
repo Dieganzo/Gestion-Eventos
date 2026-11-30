@@ -52,12 +52,6 @@ export const obtenerEventoPorId = async (req, res) => {
 export const crearEvento = async (req, res) => {
   const { nombre, descripcion } = req.body;
 
-  if (!nombre || !nombre.trim()) {
-    return res.status(400).json({
-      error: 'El nombre del evento es obligatorio'
-    });
-  }
-
   try {
     const resultado = await pool.query(
       `INSERT INTO evento (nombre, descripcion)
@@ -82,12 +76,6 @@ export const crearEvento = async (req, res) => {
 export const actualizarEvento = async (req, res) => {
   const { id } = req.params;
   const { nombre, descripcion } = req.body;
-
-  if (!nombre || !nombre.trim()) {
-    return res.status(400).json({
-      error: 'El nombre del evento es obligatorio'
-    });
-  }
 
   try {
     const resultado = await pool.query(

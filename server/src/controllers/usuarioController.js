@@ -1,24 +1,6 @@
 import pool from '../database/connection.js';
 import { encriptarContrasena } from '../helpers/bcryptHelper.js';
 
-const rolesValidos = ['admin', 'staff'];
-
-const validarDatosUsuario = ({ nombre, correo, rol }) => {
-  if (typeof nombre !== 'string' || !nombre.trim()) {
-    return 'El nombre es obligatorio';
-  }
-
-  if (typeof correo !== 'string' || !correo.trim()) {
-    return 'El correo es obligatorio';
-  }
-
-  if (!rolesValidos.includes(rol)) {
-    return 'El rol debe ser admin o staff';
-  }
-
-  return null;
-};
-
 const existeNombreStaff = async (cliente, nombre, idExcluido = null) => {
   const parametros = [nombre];
   let consulta = 'SELECT id FROM staff WHERE LOWER(nombre) = LOWER($1)';
@@ -60,17 +42,6 @@ export const listarUsuarios = async (_req, res) => {
 // Crea una cuenta y, cuando es staff, su perfil responsable de listas.
 export const crearUsuario = async (req, res) => {
   const { nombre, correo, contrasenaTemporal, rol } = req.body;
-  const errorValidacion = validarDatosUsuario({ nombre, correo, rol });
-
-  if (errorValidacion) {
-    return res.status(400).json({ error: errorValidacion });
-  }
-
-  if (typeof contrasenaTemporal !== 'string' || contrasenaTemporal.length < 8) {
-    return res.status(400).json({
-      error: 'La contrasena temporal debe tener al menos 8 caracteres'
-    });
-  }
 
   const nombreLimpio = nombre.trim();
   const correoLimpio = correo.trim().toLowerCase();
@@ -131,11 +102,6 @@ export const crearUsuario = async (req, res) => {
 export const actualizarUsuario = async (req, res) => {
   const { id } = req.params;
   const { nombre, correo, rol } = req.body;
-  const errorValidacion = validarDatosUsuario({ nombre, correo, rol });
-
-  if (errorValidacion) {
-    return res.status(400).json({ error: errorValidacion });
-  }
 
   if (Number(id) === req.usuario.id && rol !== req.usuario.rol) {
     return res.status(400).json({ error: 'No puedes cambiar tu propio rol' });
@@ -225,12 +191,6 @@ export const actualizarUsuario = async (req, res) => {
 export const restablecerContrasena = async (req, res) => {
   const { id } = req.params;
   const { contrasenaTemporal } = req.body;
-
-  if (typeof contrasenaTemporal !== 'string' || contrasenaTemporal.length < 8) {
-    return res.status(400).json({
-      error: 'La contrasena temporal debe tener al menos 8 caracteres'
-    });
-  }
 
   try {
     const contrasenaHash = await encriptarContrasena(contrasenaTemporal);
