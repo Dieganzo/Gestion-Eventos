@@ -16,7 +16,9 @@ export const apiFetch = async (ruta, opciones = {}) => {
   const datos = await respuesta.json();
 
   if (!respuesta.ok) {
-    throw new Error(datos.error || 'Ocurrió un error en la solicitud');
+    const error = new Error(datos.error || 'Ocurrió un error en la solicitud');
+    error.errores = Array.isArray(datos.errores) ? datos.errores : [];
+    throw error;
   }
 
   return datos;

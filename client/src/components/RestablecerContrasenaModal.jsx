@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import CampoContrasena from './CampoContrasena.jsx';
 
 function RestablecerContrasenaModal({ usuario, alCerrar, alRestablecer, guardando }) {
   const [contrasenaTemporal, setContrasenaTemporal] = useState('');
@@ -26,9 +27,8 @@ function RestablecerContrasenaModal({ usuario, alCerrar, alRestablecer, guardand
 
         <div className="modal-grupo">
           <label htmlFor="restablecerClave">Nueva contrasena temporal</label>
-          <input
+          <CampoContrasena
             id="restablecerClave"
-            type="password"
             minLength="8"
             value={contrasenaTemporal}
             onChange={(evento) => setContrasenaTemporal(evento.target.value)}

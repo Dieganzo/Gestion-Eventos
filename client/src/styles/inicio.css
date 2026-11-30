@@ -64,6 +64,7 @@
 }
 
 .tarjeta-evento {
+  min-width: 0;
   padding: 26px;
   border: 1px solid #2c3448;
   border-radius: 20px;
@@ -74,6 +75,20 @@
   display: flex;
   align-items: flex-start;
   gap: 16px;
+}
+
+.evento-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.evento-texto h3,
+.evento-texto p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .evento-icono {

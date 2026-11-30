@@ -89,10 +89,6 @@ export const iniciarSesion = async (req, res) => {
     return res.status(500).json({ error: 'Falta configurar JWT_SECRET en el archivo .env' });
   }
 
-  if (typeof correo !== 'string' || typeof contrasena !== 'string') {
-    return res.status(400).json({ error: 'El correo y la contraseña son obligatorios' });
-  }
-
   try {
     const resultado = await pool.query(
       `SELECT id, nombre, correo, contrasena_hash, rol, debe_cambiar_contrasena
@@ -136,12 +132,6 @@ export const obtenerPerfil = async (req, res) => {
 // PATCH /api/auth/cambiar-contrasena
 export const cambiarContrasena = async (req, res) => {
   const { nuevaContrasena } = req.body;
-
-  if (typeof nuevaContrasena !== 'string' || nuevaContrasena.length < 8) {
-    return res.status(400).json({
-      error: 'La nueva contrasena debe tener al menos 8 caracteres'
-    });
-  }
 
   try {
     const contrasenaHash = await encriptarContrasena(nuevaContrasena);

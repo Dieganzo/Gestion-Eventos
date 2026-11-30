@@ -32,7 +32,7 @@ function ListaEventos({eventos, alEditar, alEliminar, esAdmin}) {
             </svg>
             </div>
 
-            <div>
+            <div className="evento-texto">
               <h3>{evento.nombre}</h3>
               <p>{evento.descripcion || 'Sin descripción'}</p>
             </div>
