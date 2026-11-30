@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Login from './pages/Login.jsx';
-import Registro from './pages/Registro.jsx';
 import Inicio from './pages/Inicio.jsx';
 import DetalleEvento from './pages/DetalleEvento.jsx';
+import CambiarContrasena from './pages/CambiarContrasena.jsx';
+import GestionUsuarios from './pages/GestionUsuarios.jsx';
 
 
 
@@ -14,27 +15,64 @@ const obtenerSesion = () => {
 
 
 function RutaProtegida({ children }) {
-  return obtenerSesion() ? children : <Navigate to="/" replace />;
+  const sesion = obtenerSesion();
+
+  if (!sesion) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (sesion.usuario?.debe_cambiar_contrasena) {
+    return <Navigate to="/cambiar-contrasena" replace />;
+  }
+
+  return children;
+}
+
+function RutaCambioContrasena({ children }) {
+  const sesion = obtenerSesion();
+
+  if (!sesion) {
+    return <Navigate to="/" replace />;
+  }
+
+  return sesion.usuario?.debe_cambiar_contrasena
+    ? children
+    : <Navigate to="/inicio" replace />;
+}
+
+function RutaAdmin({ children }) {
+  const sesion = obtenerSesion();
+
+  if (sesion?.usuario?.rol !== 'admin') {
+    return <Navigate to="/inicio" replace />;
+  }
+
+  return children;
 }
 
 function App() {
   return (
     <Routes>
-  <Route path="/" element={<Login />} />
-  <Route path="/registro" element={<Registro />} />
-  <Route path="/inicio" element={<RutaProtegida><Inicio /></RutaProtegida>} />
-
-  <Route
-    path="/eventos/:id"
-    element={
-      <RutaProtegida>
-        <DetalleEvento />
-      </RutaProtegida>
-    }
-  />
-
-  <Route path="*" element={<Navigate to="/" replace />} />
-</Routes>
+      <Route path="/" element={<Login />} />
+      <Route
+        path="/cambiar-contrasena"
+        element={<RutaCambioContrasena><CambiarContrasena /></RutaCambioContrasena>}
+      />
+      <Route path="/inicio" element={<RutaProtegida><Inicio /></RutaProtegida>} />
+      <Route
+        path="/usuarios"
+        element={<RutaProtegida><RutaAdmin><GestionUsuarios /></RutaAdmin></RutaProtegida>}
+      />
+      <Route
+        path="/eventos/:id"
+        element={
+          <RutaProtegida>
+            <DetalleEvento />
+          </RutaProtegida>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

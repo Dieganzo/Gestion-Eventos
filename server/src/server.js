@@ -8,6 +8,7 @@ import authRoutes from './routes/authRoutes.js';
 import eventoRoutes from './routes/eventoRoutes.js';
 import staffRoutes from './routes/staffRoutes.js';
 import asistenteRoutes from './routes/asistenteRoutes.js';
+import usuarioRoutes from './routes/usuarioRoutes.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -24,6 +25,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Rutas API
 app.use('/api/auth', authRoutes);
+app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/eventos/:eventoId/asistentes', asistenteRoutes);
 app.use('/api/eventos', eventoRoutes);
 app.use('/api/staff', staffRoutes);

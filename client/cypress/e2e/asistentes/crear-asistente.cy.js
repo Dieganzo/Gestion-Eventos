@@ -1,5 +1,5 @@
 describe('E2E - Crear asistente', () => {
-  it('permite a un administrador crear un asistente en un evento', () => {
+  it('permite crear asistentes con RUT obligatorio, formato automatico y nombre opcional', () => {
     const nombreEvento = `TEST E2E Asistente ${Date.now()}`;
     const nombreAsistente = `Asistente E2E ${Date.now()}`;
     const rutAsistente = '12.345.678-9';
@@ -40,7 +40,38 @@ describe('E2E - Crear asistente', () => {
         }).click({ force: true });
 
         cy.get('#nombreAsistente').type(nombreAsistente);
-        cy.get('#rutAsistente').type(rutAsistente);
+
+        cy.get('#staffAsistente option')
+          .should('have.length.greaterThan', 1)
+          .eq(1)
+          .invoke('val')
+          .then((staffId) => {
+            cy.get('#staffAsistente').select(staffId);
+          });
+
+        // Sin RUT, el navegador debe impedir enviar el formulario.
+        cy.get('#rutAsistente').should('have.value', '');
+        cy.get('button.modal-guardar').click();
+        cy.get('#rutAsistente').should('match', ':invalid');
+        cy.get('form.modal-contenido').should('be.visible');
+        cy.contains('h3', nombreAsistente).should('not.exist');
+
+        // Se escribe sin separadores y el campo agrega puntos y guion.
+        cy.get('#rutAsistente')
+          .type('123456789')
+          .should('have.value', rutAsistente);
+        cy.get('button.modal-guardar').click();
+        cy.get('form.modal-contenido').should('not.exist');
+
+        cy.contains('h3', nombreAsistente).should('be.visible');
+        cy.contains('p', `RUT: ${rutAsistente}`).should('be.visible');
+
+        // El segundo asistente se registra dejando el nombre vacio.
+        cy.contains('button', '+ Agregar asistente').click({ force: true });
+        cy.get('#nombreAsistente').should('have.value', '');
+        cy.get('#rutAsistente')
+          .type('1254856k')
+          .should('have.value', '1.254.856-K');
 
         cy.get('#staffAsistente option')
           .should('have.length.greaterThan', 1)
@@ -51,9 +82,13 @@ describe('E2E - Crear asistente', () => {
           });
 
         cy.get('button.modal-guardar').click();
+        cy.get('form.modal-contenido').should('not.exist');
 
-        cy.contains('h3', nombreAsistente).should('be.visible');
-        cy.contains('p', `RUT: ${rutAsistente}`).should('be.visible');
+        cy.contains('p', 'RUT: 1.254.856-K')
+          .closest('article')
+          .within(() => {
+            cy.contains('h3', 'Sin nombre registrado').should('be.visible');
+          });
       }
     );
   });
