@@ -1,6 +1,22 @@
 import React, { useState } from 'react';
 
-function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando }) {
+const formatearRut = (valor) => {
+  const limpio = valor
+    .replace(/[^0-9kK]/g, '')
+    .toUpperCase()
+    .replace(/K(?=.)/g, '')
+    .slice(0, 9);
+
+  if (limpio.length < 2) return limpio;
+
+  const cuerpo = limpio.slice(0, -1);
+  const digito = limpio.slice(-1);
+  const cuerpoConPuntos = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  return `${cuerpoConPuntos}-${digito}`;
+};
+
+function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando, error }) {
   const [nombre, setNombre] = useState('');
   const [rut, setRut] = useState('');
   const [staffId, setStaffId] = useState('');
@@ -27,26 +43,28 @@ function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando }) {
         </div>
 
         <div className="modal-grupo">
-          <label htmlFor="nombreAsistente">Nombre completo</label>
+          <label htmlFor="nombreAsistente">Nombre completo (opcional)</label>
           <input
             id="nombreAsistente"
             type="text"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Ej: Pedro González"
-            autoFocus
-            required
+            maxLength={255}
           />
         </div>
 
         <div className="modal-grupo">
-          <label htmlFor="rutAsistente">RUT</label>
+          <label htmlFor="rutAsistente">RUT (obligatorio)</label>
           <input
             id="rutAsistente"
             type="text"
             value={rut}
-            onChange={(e) => setRut(e.target.value)}
-            placeholder="Ej: 12.345.678-9"
+            onChange={(e) => setRut(formatearRut(e.target.value))}
+            placeholder="Ej: 12.345.678-5"
+            maxLength={20}
+            autoFocus
+            required
           />
         </div>
 
@@ -67,6 +85,8 @@ function CrearAsistenteModal({ staff, alCerrar, alCrear, guardando }) {
             ))}
           </select>
         </div>
+
+        {error && <p className="mensaje-error" role="alert">{error}</p>}
 
         <div className="modal-botones">
           <button

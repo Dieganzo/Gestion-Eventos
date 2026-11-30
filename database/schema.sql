@@ -30,12 +30,13 @@ CREATE TABLE public.asistentes (
     id integer NOT NULL,
     evento_id integer NOT NULL,
     staff_id integer NOT NULL,
-    nombre character varying(255) NOT NULL,
-    rut character varying(20),
+    nombre character varying(255),
+    rut character varying(20) NOT NULL,
     asistio boolean DEFAULT false,
     asistio_en timestamp without time zone,
     creado_en timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    actualizado_en timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    actualizado_en timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_asistentes_rut_no_vacio CHECK (btrim(rut) <> '')
 );
 
 
@@ -235,6 +236,11 @@ ALTER TABLE ONLY public.usuarios
 --
 
 CREATE INDEX idx_asistentes_evento_id ON public.asistentes USING btree (evento_id);
+
+CREATE UNIQUE INDEX idx_asistentes_evento_rut ON public.asistentes (
+    evento_id,
+    upper(regexp_replace(rut, '[.[:space:]-]', '', 'g'))
+);
 
 
 --
